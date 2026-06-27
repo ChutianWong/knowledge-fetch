@@ -35,6 +35,6 @@ document.body.innerText || document.body.textContent || ""
 
 ## Notes
 
-- Scholar BibTeX often lacks DOI and abstract. Do not enrich it unless the user asks.
-- Use the Scholar-provided BibTeX key exactly for the Markdown filename, after sanitizing filesystem-invalid characters.
-- For multiple references, process sequentially to reduce Scholar CAPTCHA risk.
+- Scholar BibTeX often lacks DOI and abstract. Keep the Scholar text unless the user asks for enrichment.
+- Use the Scholar-provided BibTeX key for the Markdown filename after sanitizing filesystem-invalid characters.
+- Process multiple references sequentially to reduce Scholar CAPTCHA risk.

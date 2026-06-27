@@ -1,4 +1,4 @@
 interface:
   display_name: "Knowledge Fetch"
-  short_description: "Fetch BibTeX, PDFs, and full-text HTML assets"
-  default_prompt: "Use $knowledge-fetch to save BibTeX notes, direct-download accessible PDFs, and save full-text HTML snapshots with local figure assets into my configured knowledge folders."
+  short_description: "Fetch BibTeX notes and paper PDFs"
+  default_prompt: "Use $knowledge-fetch to save BibTeX notes under cite and paper PDFs under paper, using official access, HKU eproxy when needed, direct PDF download, browser print-to-PDF for readable full text, and first-page Google PDF fallbacks."

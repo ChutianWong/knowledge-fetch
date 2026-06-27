@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowledge Fetch"
+  short_description: "Fetch BibTeX, PDFs, and full-text HTML assets"
+  default_prompt: "Use $knowledge-fetch to save BibTeX notes, direct-download accessible PDFs, and save full-text HTML snapshots with local figure assets into my configured knowledge folders."

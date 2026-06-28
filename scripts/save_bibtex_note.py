@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Save a Google Scholar BibTeX entry as <bibkey>.md."""
+"""Save a BibTeX entry as <bibkey>.md."""
 
 from __future__ import annotations
 

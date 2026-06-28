@@ -1,51 +1,45 @@
 ---
 name: knowledge-fetch
-description: Fetch thesis knowledge-base references from Google Scholar or the local bibliography and publishers. Use when Codex needs to save BibTeX entries as Markdown notes under a cite folder, save readable full-text HTML/text when available, download PDFs into a paper folder without opening PDF viewer tabs, use HKU eproxy only for non-open official sources, and fall back to first-page Google Search PDF links when official/HKU access fails.
+description: Fetch references into a local knowledge base. Use when Codex needs to save BibTeX entries under a cite folder, save PDFs under a paper folder, use HKU eproxy for subscribed publisher access, print readable full-text pages to PDF, and fall back to high-confidence first-page Google PDF results.
 ---
 
 # Knowledge Fetch
 
-Use this skill to build a local paper knowledge base from references. Configure a local knowledge root before running examples:
+Use this skill to build a local paper knowledge base from references.
+
+Configure a knowledge root before running examples:
 
 ```powershell
-$env:KNOWLEDGE_ROOT = "<absolute path to your local knowledge folder>"
+$env:KNOWLEDGE_ROOT = "<absolute path to your knowledge folder>"
 ```
 
 The folder layout is:
 
 - BibTeX notes: `$env:KNOWLEDGE_ROOT/cite`
-- PDFs: `$env:KNOWLEDGE_ROOT/paper`
-- Full-text HTML snapshots, extracted text, and local figure/image assets: `$env:KNOWLEDGE_ROOT/html`
+- Papers: `$env:KNOWLEDGE_ROOT/paper`
 
-Keep the process controlled. Do not batch-crawl publisher sites. Process references one by one or in a small user-approved batch.
+Limit publisher-site access to individual references or small user-approved batches.
 
 ## Core Rules
 
-1. Save the citation before full text. A failed PDF download is acceptable if the BibTeX note is saved.
-2. Get BibTeX from Google Scholar's Cite dialog or Scholar cite endpoint, not from publisher metadata unless Scholar fails.
-   If Google Scholar triggers bot protection or the user asks to avoid Scholar, stop using Scholar and save the entry from the local BibTeX source such as `main.bib`.
-3. Name the citation Markdown file from the BibTeX key: `dong2015image.md`, not `ref01_...md`.
-4. Name downloaded source files from the BibTeX key or a clean title slug. Never prefix files with `refXX_`.
-5. Prefer official publisher open access. Do not use HKU eproxy for a paper that is already official open access.
-6. For closed official pages, use HKU eproxy. If HKU access fails, check first-page Google Search fallback results such as arXiv, author/institution pages, Zenodo, PubMed Central, ResearchGate, or high-confidence PDF links that appear on the first results page.
-7. After official access and HKU eproxy both fail, high-confidence first-page Google PDF links may be used even when the page is not an official publisher page. Prefer sources that are frequently indexed, title-matched, author/year-matched, and directly return a valid PDF. Record the fallback URL and why official/HKU access failed. Provenance or risk labels must not block the download once this fallback condition is met.
-8. Full-text HTML is a first-class source for agent reading. If official or HKU access provides readable full HTML but no generated PDF, save the HTML snapshot, extracted text, and figure/image assets instead of treating the reference as inaccessible.
-9. If no accessible full-text source is found after the allowed fallback search, stop. Do not save an HTML page as a PDF. The BibTeX note is the record of the unresolved reference.
-10. When the current user has explicitly authorized automatic CAPTCHA handling for this workflow, solve visible simple CAPTCHAs. Otherwise follow the browser safety confirmation rule before solving a CAPTCHA.
+1. Save the BibTeX note first.
+2. Use the BibTeX key as the filename stem for citation and paper files.
+3. Use official open access first.
+4. Use HKU eproxy for closed official publisher pages when the user has authorized HKU access.
+5. Use first-page Google Search PDF results after official access and HKU eproxy fail.
+6. Print a readable full-text article page to PDF when no downloadable PDF is available.
+7. Verify saved PDF files by checking the `%PDF-` header and a plausible file size.
+8. Solve visible simple CAPTCHAs only when the current user has authorized automatic CAPTCHA handling for this workflow.
 
-## Workflow
+## Citation
 
-### 1. Save the BibTeX Source
+Use Google Scholar for BibTeX when it is available. If Scholar shows automated-query protection, use the local `.bib` entry and continue paper discovery through Google Search and publisher pages.
 
-Default to Google Scholar only when it is safe to use. If the user says to avoid Scholar, or Scholar shows CAPTCHA/automated-query protection, do not keep retrying Scholar. Use the local `.bib` entry as the citation source and continue to PDF discovery through normal Google Search plus publisher pages.
+### Google Scholar
 
-#### Google Scholar Path
+Search the exact title. Identify the intended result by title, authors, venue, year, and DOI when visible.
 
-Use the in-app browser on `https://scholar.google.com/`.
-
-Search with the exact title when available. If the title is noisy, search `title + first author + year`. On the result page, identify the intended result by title, authors, venue, year, and DOI when visible.
-
-For efficiency, if the result exposes a stable `data-cid`, get the Cite dialog via:
+If the result exposes a stable `data-cid`, get the Cite dialog with:
 
 ```javascript
 const resp = await fetch(
@@ -54,17 +48,13 @@ const resp = await fetch(
 );
 ```
 
-Parse `#gs_citi a` and choose the `BibTeX` link. If CORS blocks the BibTeX URL on `scholar.googleusercontent.com`, navigate the in-app browser to that BibTeX URL and read `document.body.innerText`.
+Parse `#gs_citi a`, choose the `BibTeX` link, navigate to it when direct fetch is blocked, and read the BibTeX page text.
 
-If `data-cid` is not easy to extract, use the visible Scholar UI: click the quote/Cite button, click `BibTeX`, then read the BibTeX page text.
+### Local Bibliography
 
-#### Local BibTeX Fallback
+When Scholar is unavailable, extract the exact entry from the user's local bibliography and save it as `<bibkey>.md`.
 
-When Scholar is unavailable, extract the exact entry from the user's local bibliography and save it as `<bibkey>.md`. Do not rename it with a reference number.
-
-### 2. Save BibTeX
-
-Run `scripts/save_bibtex_note.py` or write the equivalent output manually.
+Use `scripts/save_bibtex_note.py`:
 
 ```powershell
 python "scripts/save_bibtex_note.py" `
@@ -72,41 +62,41 @@ python "scripts/save_bibtex_note.py" `
   --bibtex-file "<path-to-current.bib>"
 ```
 
-The Markdown file must contain only the simple BibTeX text unless the user asks for annotations. The filename must be `<bibkey>.md`, where `<bibkey>` is the key after `@article{`, `@inproceedings{`, etc.
+The Markdown file contains the BibTeX entry text.
 
-### 3. Find the Full-Text Source
+## Paper Source Priority
 
-Use this priority order:
+Use this order:
 
-1. Official publisher open full text: HTML and/or PDF.
-2. Official publisher closed full text through HKU eproxy: HTML and/or PDF.
-3. First-page Google Search fallback: arXiv, author/institution PDF, PubMed Central, Zenodo, OSF, ResearchGate, or other high-confidence first-page PDF links when official/HKU access fails.
-4. No full text.
+1. Official publisher open PDF.
+2. Official publisher open full-text page printed to PDF.
+3. Official publisher closed PDF through HKU eproxy.
+4. Official publisher closed full-text page through HKU eproxy printed to PDF.
+5. First-page Google Search fallback PDF: arXiv, author/institution PDF, PubMed Central, Zenodo, OSF, ResearchGate, or another high-confidence title-matched PDF.
+6. No accessible paper.
 
-Use normal Google Search, the result title page, DOI pages, and official publisher pages. Do not use Google Scholar when the user asks to avoid it. Do not use unrelated PDFs, citations, previews, or sources that require a new login unrelated to the user's current authorized access. For first-page PDF fallbacks, verify title/author/year match, verify the saved bytes start with `%PDF-`, and report the source as a Google first-page fallback rather than official open access. Label fallback provenance, but do not convert the label into a manual-approval blocker.
+Use normal Google Search, DOI pages, and official publisher pages. Google Scholar is for citation capture only when it is available.
 
-For agent reading, prefer official/HKU full HTML when it exists because it preserves semantic structure, section headings, references, links, figures, and machine-readable text better than many PDFs. Save PDF too when a valid PDF exists, because PDF remains useful for layout, pagination, figures, and offline archival checks. If only HTML exists, saving HTML and extracted text is a successful full-text acquisition.
+For Google Search fallback PDFs, verify the title/author/year match and the saved `%PDF-` bytes. Record the source as a Google first-page fallback.
 
-Do not use HKUL Primo Discovery or Primo Research Assistant as part of the default PDF search workflow. Primo may be used only when the user explicitly asks for a one-off availability check; do not treat Primo records as PDF sources or resolver truth for batch processing.
+Keep HKUL Primo Discovery and Primo Research Assistant as explicit one-off availability checks, outside the default paper search workflow.
 
-### 4. Use HKU Eproxy Only When Needed
+## HKU Eproxy
 
 Read `references/hku-eproxy.md` when HKU access is required.
 
-Do not reload an official open PDF through HKU eproxy. For closed pages, rewrite the current page through HKU eproxy or use the bookmarklet described in `references/hku-eproxy.md`. If the page prompts for HKU SSO, stop for user login unless the user is already logged in.
+For closed publisher pages, rewrite the current page through HKU eproxy or use the bookmarklet described in `references/hku-eproxy.md`. If the page prompts for HKU SSO, wait for user login in the browser.
 
-### 5. Download Without PDF Viewer Tabs
+## Direct PDF Download
 
-Do not navigate a browser tab directly to a PDF URL just to download it. That opens Chrome's PDF viewer and creates fragile state.
+Use direct download for article PDF links.
 
-Preferred direct-download pattern:
-
-1. Open the article HTML page in the in-app browser.
+1. Open the article page in the browser.
 2. Confirm the exact PDF link from the page DOM.
-3. Get current site cookies with the tab CDP capability when needed.
+3. Get current site cookies when the PDF requires the logged-in browser session.
 4. Download the PDF in the background with `fetch` or `scripts/download_pdf.py`.
 5. Write the bytes to `$env:KNOWLEDGE_ROOT/paper/<bibkey>.pdf`.
-6. Verify the file begins with `%PDF-` and is larger than a small HTML/error page.
+6. Verify the file begins with `%PDF-`.
 
 Use `scripts/download_pdf.py` for non-browser HTTP downloads:
 
@@ -119,39 +109,25 @@ python "scripts/download_pdf.py" `
 Remove-Item Env:PDF_COOKIE
 ```
 
-If a publisher returns HTML, a JavaScript challenge, `204`, `403`, or a login page, do not save it as a PDF. Record the failure in the final response and continue to the next allowed source.
+## Print Full Text to PDF
 
-### 6. Save Full-Text HTML
+Use browser print when the article has a readable full-text page and no working PDF link.
 
-When an official or HKU page provides readable full HTML, save it as:
+1. Open the official or HKU eproxy full-text article page in the browser.
+2. Wait until title, body text, figures, and references render.
+3. Open browser print.
+4. Select `Microsoft Print to PDF` or the browser's print-to-PDF destination.
+5. Save as `$env:KNOWLEDGE_ROOT/paper/<bibkey>.pdf`.
+6. Verify the file exists, begins with `%PDF-`, and contains substantial article pages.
 
-- `$env:KNOWLEDGE_ROOT/html/<bibkey>.html`
-- `$env:KNOWLEDGE_ROOT/html/<bibkey>.txt`
-- `$env:KNOWLEDGE_ROOT/html/<bibkey>_assets/` for figures, images, and stylesheets that are needed to render the saved HTML offline
-
-The `.html` file should preserve the rendered article snapshot when possible, including figure panels and inline article images. Do not save a bare text-only HTML page when the source page has figures. Download image assets referenced by `img`, `source[srcset]`, and common lazy-image attributes into `<bibkey>_assets/`, then rewrite the saved HTML to use those local relative asset paths. If stylesheets are required for readable layout, save them in the same asset folder when practical. Keep external links as links; only localize rendering assets.
-
-Use `scripts/save_fulltext_html.py` when a direct page URL or a browser-captured HTML snapshot is available:
-
-```powershell
-$env:HTML_COOKIE = "<cookie header if needed>"
-python "scripts/save_fulltext_html.py" `
-  --url "https://publisher.example/article/full" `
-  --out-html "$env:KNOWLEDGE_ROOT/html/dong2015image.html" `
-  --text-out "$env:KNOWLEDGE_ROOT/html/dong2015image.txt" `
-  --access-route "official open"
-Remove-Item Env:HTML_COOKIE
-```
-
-For HKU/eproxy pages that only render correctly in the logged-in browser, capture the rendered DOM from the browser (`document.documentElement.outerHTML`), save that temporary snapshot, and run the same script with `--html-file <snapshot.html> --base-url <current article URL>`. Verify that the saved `.html` references local files under `<bibkey>_assets/`, that at least the main article figures or image assets were downloaded when figures exist, and that the `.txt` contains the expected title or DOI plus substantial body text, not only an abstract, login page, cookie notice, or citation record.
+The printed PDF is a successful paper source for agent reading when the full-text page is accessible.
 
 ## Reporting
 
 Report each reference as:
 
 - BibTeX: saved path and BibTeX key.
-- HTML/text/assets: saved path, local figure/image asset status, and full-text validation, or reason not saved.
-- PDF: saved path and `%PDF-` validation, or reason not saved.
-- Source path used: official open, HKU eproxy, Google first-page fallback, or none.
+- Paper: saved PDF path and validation result, or reason unavailable.
+- Source path used: official open PDF, official printed full text, HKU eproxy PDF, HKU eproxy printed full text, Google first-page fallback, or none.
 
-Keep the final summary short and explicit about unresolved full-text sources and PDF-only gaps.
+Keep the final summary short and explicit about unresolved papers.

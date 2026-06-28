@@ -1,6 +1,6 @@
 ---
 name: knowledge-fetch
-description: Fetch references into a local knowledge base. Use when Codex needs to save BibTeX entries under a cite folder, save PDFs under a paper folder, use HKU eproxy for subscribed publisher access, print readable full-text pages to PDF, and fall back to high-confidence first-page Google PDF results.
+description: Fetch references into a local knowledge base. Use when Codex needs to save BibTeX entries under a cite folder, save PDFs under a paper folder, check HKU eproxy login before subscribed publisher access, print readable full-text pages to PDF, and fall back to high-confidence first-page Google PDF results.
 ---
 
 # Knowledge Fetch
@@ -25,11 +25,13 @@ Limit publisher-site access to individual references or small user-approved batc
 1. Save the BibTeX note first.
 2. Use the BibTeX key as the filename stem for citation and paper files.
 3. Use official open access first.
-4. Use HKU eproxy for closed official publisher pages when the user has authorized HKU access.
-5. Use first-page Google Search PDF results after official access and HKU eproxy fail.
-6. Print a readable full-text article page to PDF when no downloadable PDF is available.
-7. Verify saved PDF files by checking the `%PDF-` header and a plausible file size.
-8. Solve visible simple CAPTCHAs only when the current user has authorized automatic CAPTCHA handling for this workflow.
+4. Check HKU eproxy login in a visible browser before closed official publisher downloads.
+5. Use HKU eproxy for closed official publisher pages when the user has authorized HKU access.
+6. Use first-page Google Search PDF results after official access and HKU eproxy fail.
+7. Upgrade an existing fallback PDF to an official or HKU PDF when that source becomes accessible.
+8. Print a readable full-text article page to PDF when no downloadable PDF is available.
+9. Verify saved PDF files by checking the `%PDF-` header and a plausible file size.
+10. Solve visible simple CAPTCHAs only when the current user has authorized automatic CAPTCHA handling for this workflow.
 
 ## Citation
 
@@ -77,9 +79,22 @@ Use this order:
 
 Use normal Google Search, DOI pages, and official publisher pages. Google Scholar is for citation capture only when it is available.
 
-For Google Search fallback PDFs, verify the title/author/year match and the saved `%PDF-` bytes. Record the source as a Google first-page fallback.
+For Google Search fallback PDFs, verify the title/author/year match and the saved `%PDF-` bytes. Treat fallback PDFs as replaceable: if official open access or HKU eproxy later provides a PDF, replace the fallback file with the official/HKU PDF after validation.
 
 Keep HKUL Primo Discovery and Primo Research Assistant as explicit one-off availability checks, outside the default paper search workflow.
+
+## Access Preflight
+
+Before declaring a closed official source inaccessible or using a non-official fallback, check HKU access in a visible browser.
+
+1. Open the DOI, publisher article page, or publisher PDF page.
+2. If the page is closed, route it through HKU eproxy with the bookmarklet or `http://eproxy.lib.hku.hk/login?url=<absolute URL>`.
+3. If the browser shows HKU SSO, CAPTCHA, or an institutional login page, stop and wait for the user to finish login in the visible browser.
+4. After login, verify the browser landed on an eproxy publisher page or PDF shell.
+5. Discover the real PDF URL from the page DOM or embedded PDF iframe when the visible page is a PDF viewer shell.
+6. Use cookies from the logged-in browser session for the direct background PDF download.
+
+Do not conclude that HKU has no access from a background HTTP request that returns a login page, publisher HTML shell, or `403`. That only means the background request lacks a valid browser session or the real PDF URL.
 
 ## HKU Eproxy
 
@@ -127,7 +142,8 @@ The printed PDF is a successful paper source for agent reading when the full-tex
 Report each reference as:
 
 - BibTeX: saved path and BibTeX key.
-- Paper: saved PDF path and validation result, or reason unavailable.
+- Paper: saved PDF path and validation result, or reason unavailable after visible-browser HKU preflight.
 - Source path used: official open PDF, official printed full text, HKU eproxy PDF, HKU eproxy printed full text, Google first-page fallback, or none.
+- Upgrade status: state when a fallback PDF was replaced by an official/HKU PDF.
 
 Keep the final summary short and explicit about unresolved papers.

@@ -7,7 +7,7 @@ It keeps a simple two-folder library:
 - `cite/`: one Markdown file per BibTeX entry.
 - `paper/`: one PDF per accessible paper.
 
-The skill handles citation capture, publisher access, HKU eproxy access for subscribed content, direct PDF downloads, and browser print-to-PDF when the readable article page has no downloadable PDF.
+The skill handles citation capture, publisher access, visible-browser HKU eproxy login checks for subscribed content, direct PDF downloads, fallback PDF retrieval, fallback-to-official upgrades, and browser print-to-PDF when the readable article page has no downloadable PDF.
 
 ## Setup
 

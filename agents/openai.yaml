@@ -1,4 +1,4 @@
 interface:
   display_name: "Knowledge Fetch"
-  short_description: "Fetch BibTeX notes and paper PDFs"
-  default_prompt: "Use $knowledge-fetch to save BibTeX notes under cite and paper PDFs under paper, checking visible-browser HKU eproxy login before subscribed access, using direct PDF download, upgrading fallback PDFs to official/HKU PDFs when available, and browser print-to-PDF for readable full text."
+  short_description: "Fetch official PDFs with provenance"
+  default_prompt: "Use $knowledge-fetch to save BibTeX notes and paper PDFs with official/HKU source priority, visible-browser HKU eproxy checks, provenance manifest rows, fallback upgrades, and cache refresh after PDF replacement."

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import sys
 import urllib.request
@@ -55,7 +56,11 @@ def main() -> int:
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(data)
-    print(f"saved {out} bytes={len(data)}")
+    sha256 = hashlib.sha256(data).hexdigest()
+    print(
+        f"saved {out} bytes={len(data)} sha256={sha256} "
+        f"status={status} content_type={content_type!r} final_url={final_url}"
+    )
     return 0
 
 

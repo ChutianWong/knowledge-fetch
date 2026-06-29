@@ -26,7 +26,10 @@ publisher-domain-com.eproxy.lib.hku.hk
 
 - Route official open access PDFs directly.
 - Use eproxy for closed official publisher pages before arXiv or ResearchGate fallback.
-- If HKU SSO needs credentials, wait for the user to log in in the browser.
+- For closed official sources, first open eproxy in a visible browser and confirm the login state.
+- If HKU SSO needs credentials, wait for the user to log in in the visible browser before deciding access failed.
 - If an Optica-style or publisher CAPTCHA appears and the user has authorized auto-CAPTCHA for this workflow, solve the visible CAPTCHA and continue.
 - After eproxy access is established, use the article page to discover the PDF link, then download in the background.
+- If the publisher PDF page is an HTML shell, inspect embedded iframe/object/link URLs such as `stampPDF/getPDF.jsp` and download the real PDF URL with the browser session cookies.
 - If the eproxy article page has readable full text but no working PDF, print the article page to PDF and save it in the paper folder.
+- Replace any arXiv, ResearchGate, Research Square, or other fallback PDF when a validated official or HKU eproxy PDF becomes available.
